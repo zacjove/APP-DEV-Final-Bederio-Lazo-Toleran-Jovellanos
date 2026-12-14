@@ -1,0 +1,22 @@
+<?php
+$categories = db()->query('SELECT id, name FROM categories ORDER BY name')->fetchAll();
+$products = db()->query("SELECT p.*, c.name AS category_name FROM products p JOIN categories c ON c.id = p.category_id ORDER BY p.created_at DESC")->fetchAll();
+?>
+<div class="grid-2">
+    <section class="panel"><h2>Add New Product</h2>
+        <form method="post" action="<?= e(url('products')) ?>">
+            <?= csrf_field() ?><input type="hidden" name="action" value="create_product">
+            <div class="field"><label>Product Name</label><input name="name" required maxlength="160"></div>
+            <div class="field"><label>Category</label><select name="category_id" required><option value="">Select category</option><?php foreach ($categories as $c): ?><option value="<?= (int)$c['id'] ?>"><?= e($c['name']) ?></option><?php endforeach; ?></select></div>
+            <div class="field"><label>Description</label><textarea name="description" placeholder="Product description"></textarea></div>
+            <div class="form-grid"><div class="field"><label>Price (₱)</label><input type="number" name="price" min="0" step="0.01" required></div><div class="field"><label>Initial Stock</label><input type="number" name="initial_stock" min="0" value="0" required></div></div>
+            <div class="form-grid"><div class="field"><label>Reorder Level</label><input type="number" name="reorder_level" min="0" value="5" required></div><div class="field"><label>Variants / Sizes <span class="muted">(optional)</span></label><input name="variant_sizes" placeholder="S, M, L, XL"><span class="help-text">If provided, initial stock is created for each variant.</span></div></div>
+            <button class="btn btn-primary" type="submit">Save Product</button>
+        </form>
+    </section>
+    <section class="panel"><h2>Add Category</h2><form method="post" action="<?= e(url('products')) ?>"><?= csrf_field() ?><input type="hidden" name="action" value="create_category"><div class="field"><label>Category Name</label><input name="name" required maxlength="80" placeholder="e.g. Laboratory Supplies"></div><div class="field"><label>Description</label><input name="description" maxlength="255"></div><button class="btn btn-secondary">Add Category</button></form><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>Product Management Notes</h3><p class="muted small">Archiving hides a product from the student catalog while preserving order history. Existing reservations are not deleted.</p></section>
+</div>
+<section class="panel"><h2>Product Catalog Management</h2><div class="table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock Available</th><th>Status</th><th>Edit</th></tr></thead><tbody>
+<?php foreach ($products as $p): $stock = product_stock((int)$p['id']); ?><tr><td><strong><?= e($p['name']) ?></strong><br><span class="muted small"><?= e($p['description']) ?></span></td><td><?= e($p['category_name']) ?></td><td><?= money($p['price']) ?></td><td><?= $stock['available'] ?></td><td><span class="badge badge-<?= e(status_class($p['status'])) ?>"><?= e(status_label($p['status'])) ?></span></td><td><details><summary class="small">Edit</summary><form method="post" action="<?= e(url('products')) ?>" style="min-width:220px;margin-top:8px"><?= csrf_field() ?><input type="hidden" name="action" value="update_product"><input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>"><div class="field"><label>Name</label><input name="name" value="<?= e($p['name']) ?>" required></div><div class="field"><label>Category</label><select name="category_id"><?php foreach ($categories as $c): ?><option value="<?= (int)$c['id'] ?>"<?= selected($p['category_id'], $c['id']) ?>><?= e($c['name']) ?></option><?php endforeach; ?></select></div><div class="field"><label>Price</label><input type="number" name="price" min="0" step="0.01" value="<?= e($p['price']) ?>" required></div><div class="field"><label>Description</label><textarea name="description"><?= e($p['description']) ?></textarea></div><div class="field"><label>Status</label><select name="status"><option value="active"<?= selected($p['status'], 'active') ?>>Active</option><option value="archived"<?= selected($p['status'], 'archived') ?>>Archived</option></select></div><button class="btn btn-small btn-primary">Save Changes</button></form></details></td></tr><?php endforeach; ?>
+<?php if (!$products): ?><tr><td colspan="6" class="muted">No products created yet.</td></tr><?php endif; ?>
+</tbody></table></div></section>

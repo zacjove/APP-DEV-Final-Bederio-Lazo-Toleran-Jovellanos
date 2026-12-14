@@ -1,1 +1,0 @@
-<section class="panel empty-state"><h2>Access denied</h2><p>Your account does not have permission to view this module.</p><a class="btn btn-primary" href="<?= e(url('dashboard')) ?>">Return to dashboard</a></section>
